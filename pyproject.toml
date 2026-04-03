@@ -1,0 +1,27 @@
+[project]
+name = "ansible-ssh"
+version = "0.1.0"
+description = "SSH wrapper for Ansible dynamic inventory - zero dependencies"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+ansible-ssh = "ansible_ssh.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ansible_ssh"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.1.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
