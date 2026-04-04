@@ -25,8 +25,8 @@ def get_host_vars(inventory: str, hostname: str) -> dict:
 
 
 def list_inventory(inventory: str) -> dict:
-    """List all hosts from Ansible inventory."""
-    cmd = ["ansible-inventory", "-i", inventory, "--graph"]
+    """List all hosts from Ansible inventory as JSON."""
+    cmd = ["ansible-inventory", "-i", inventory, "--list"]
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         return json.loads(result.stdout)
@@ -37,6 +37,18 @@ def list_inventory(inventory: str) -> dict:
     except json.JSONDecodeError as e:
         print("Error: Failed to parse inventory output as JSON", file=sys.stderr)
         print(f"Details: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+def show_graph(inventory: str) -> None:
+    """Show inventory graph (tree view) from ansible-inventory."""
+    cmd = ["ansible-inventory", "-i", inventory, "--graph"]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        print(result.stdout, end="")
+    except subprocess.CalledProcessError as e:
+        print("Error: Failed to show inventory graph", file=sys.stderr)
+        print(f"stderr: {e.stderr}", file=sys.stderr)
         sys.exit(1)
 
 
@@ -67,6 +79,9 @@ def parse_args():
   List all hosts:
     ansible-ssh -i run.sh -l
 
+  Show inventory graph:
+    ansible-ssh -i run.sh -g
+
   Connect to a host:
     ansible-ssh -i run.sh HOSTNAME
     ansible-ssh -i run.sh HOSTNAME -v
@@ -80,7 +95,11 @@ def parse_args():
     )
 
     parser.add_argument(
-        "-l", "--list", action="store_true", help="List all hosts from inventory and exit"
+        "-l", "--list", action="store_true", help="List all hosts from inventory as JSON and exit"
+    )
+
+    parser.add_argument(
+        "-g", "--graph", action="store_true", help="Show inventory graph (tree view) and exit"
     )
 
     parser.add_argument(
@@ -198,6 +217,11 @@ def build_ssh_command(host_vars: dict, ssh_args: list) -> tuple:
 def main() -> None:
     """Main entry point."""
     args = parse_args()
+
+    # If -g/--graph, show inventory graph and exit
+    if args.graph:
+        show_graph(args.inventory)
+        sys.exit(0)
 
     # If -l/--list, print all hosts and exit
     if args.list:
